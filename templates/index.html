@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unified Admission Platform</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="page-shell">
+        <section class="hero">
+            <div class="hero-copy">
+                <span class="eyebrow">Admission Assistant</span>
+                <h1>Admission Predictor</h1>
+                <p>
+                    Check admission chances, explore suitable colleges, and get a clean report
+                    in one simple dashboard.
+                </p>
+            </div>
+            
+        </section>
+
+        <section class="panel-grid">
+            <article class="panel">
+                <div class="panel-head">
+                    <div>
+                        <p class="panel-kicker">Counseling</p>
+                        <h2>College Suggestions</h2>
+                    </div>
+                    <span class="panel-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                </div>
+
+                <div class="form-grid">
+                    <label>
+                        <span>Full Name</span>
+                        <input type="text" id="name" placeholder="e.g. Aditi Sharma">
+                    </label>
+                    <label>
+                        <span>12th Marks (%)</span>
+                        <input type="number" id="marks" placeholder="e.g. 91">
+                    </label>
+                    <label>
+                        <span>Entrance Score</span>
+                        <input type="text" id="score" placeholder="JEE/CUET score or rank">
+                    </label>
+                    <label>
+                        <span>Category</span>
+                        <select id="category">
+                            <option value="General">General</option>
+                            <option value="OBC">OBC</option>
+                            <option value="SC/ST">SC/ST</option>
+                            <option value="EWS">EWS</option>
+                        </select>
+                    </label>
+                    <label>
+                        <span>Preferred Stream</span>
+                        <input type="text" id="stream" placeholder="e.g. B.Tech CSE">
+                    </label>
+                    <label>
+                        <span>Annual Budget</span>
+                        <input type="text" id="budget" placeholder="e.g. 3-5 LPA">
+                    </label>
+                    <label>
+                        <span>Preferred Location</span>
+                        <input type="text" id="location" placeholder="e.g. Delhi NCR">
+                    </label>
+                    <label>
+                        <span>Target College</span>
+                        <input type="text" id="target" placeholder="Optional">
+                    </label>
+                </div>
+
+                <button class="primary-btn" onclick="runCounseling()">Generate Counseling Report</button>
+                <div id="counseling-status" class="status-line"></div>
+                <div id="counseling-results" class="cards-grid"></div>
+            </article>
+
+            <article class="panel">
+                <div class="panel-head">
+                    <div>
+                        <p class="panel-kicker">Prediction</p>
+                        <h2>Admission Status</h2>
+                    </div>
+                    <span class="panel-icon alt"><i class="fa-solid fa-chart-line"></i></span>
+                </div>
+
+                <div class="form-grid compact">
+                    <label>
+                        <span>Exam 1 Score</span>
+                        <input type="number" id="exam1" min="0" max="100" step="0.1" placeholder="0-100">
+                    </label>
+                    <label>
+                        <span>Exam 2 Score</span>
+                        <input type="number" id="exam2" min="0" max="100" step="0.1" placeholder="0-100">
+                    </label>
+                </div>
+
+                <button class="primary-btn alt" onclick="runPrediction()">Predict Admission Status</button>
+                <div id="prediction-status" class="status-line"></div>
+                <div id="prediction-result" class="prediction-card hidden"></div>
+
+                
+            </article>
+        </section>
+    </div>
+
+    <script>
+        function escapeHtml(value) {
+            const div = document.createElement('div');
+            div.textContent = value ?? '';
+            return div.innerHTML;
+        }
+
+        async function runCounseling() {
+            const payload = {
+                name: document.getElementById('name').value,
+                marks: document.getElementById('marks').value,
+                entrance_score: document.getElementById('score').value,
+                category: document.getElementById('category').value,
+                stream: document.getElementById('stream').value,
+                budget: document.getElementById('budget').value,
+                location: document.getElementById('location').value,
+                target_college: document.getElementById('target').value
+            };
+
+            const status = document.getElementById('counseling-status');
+            const results = document.getElementById('counseling-results');
+            results.innerHTML = '';
+
+            if (!payload.name || !payload.marks) {
+                status.textContent = 'Name and marks are required for counseling.';
+                status.className = 'status-line error';
+                return;
+            }
+
+            status.textContent = 'Generating counseling report...';
+            status.className = 'status-line loading';
+
+            try {
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+
+                if (!response.ok || data.error) {
+                    throw new Error(data.message || 'Unable to generate counseling report.');
+                }
+
+                const colleges = Array.isArray(data.colleges) ? data.colleges : [];
+                status.textContent = colleges.length ? `Generated ${colleges.length} college recommendations.` : 'No colleges were returned.';
+                status.className = 'status-line success';
+
+                results.innerHTML = colleges.map(college => {
+                    const chance = (college.admission_chances || '').toLowerCase();
+                    const toneClass = chance === 'high' ? 'tone-high' : chance === 'medium' ? 'tone-medium' : 'tone-low';
+                    return `
+                        <article class="result-card">
+                            <div class="result-head">
+                                <h3>${escapeHtml(college.college_name || 'College')}</h3>
+                                <span class="pill ${toneClass}">${escapeHtml(college.admission_chances || 'Unknown')} chance</span>
+                            </div>
+                            <p><strong>Eligibility:</strong> ${escapeHtml(college.eligibility_status || 'Unknown')}</p>
+                            <p><strong>Criteria:</strong> ${escapeHtml(college.criteria || '')}</p>
+                            <p><strong>Fees:</strong> ${escapeHtml(college.fees_structure || '')}</p>
+                            <p><strong>How to apply:</strong> ${escapeHtml(college.how_to_apply || '')}</p>
+                            <p><strong>Analysis:</strong> ${escapeHtml(college.why_not_eligible || '')}</p>
+                            <p><strong>Improvement plan:</strong> ${escapeHtml(college.improvement_plan || '')}</p>
+                            <a href="${escapeHtml(college.official_link || '#')}" target="_blank" rel="noopener noreferrer">Open official portal</a>
+                        </article>
+                    `;
+                }).join('');
+            } catch (error) {
+                status.textContent = error.message;
+                status.className = 'status-line error';
+            }
+        }
+
+        async function runPrediction() {
+            const payload = {
+                exam_1_score: document.getElementById('exam1').value,
+                exam_2_score: document.getElementById('exam2').value
+            };
+
+            const status = document.getElementById('prediction-status');
+            const resultBox = document.getElementById('prediction-result');
+
+            if (!payload.exam_1_score || !payload.exam_2_score) {
+                status.textContent = 'Both exam scores are required.';
+                status.className = 'status-line error';
+                return;
+            }
+
+            status.textContent = 'Running model prediction...';
+            status.className = 'status-line loading';
+            resultBox.className = 'prediction-card hidden';
+            resultBox.innerHTML = '';
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+
+                if (!response.ok || data.error) {
+                    throw new Error(data.message || 'Prediction failed.');
+                }
+
+                status.textContent = 'Prediction complete.';
+                status.className = 'status-line success';
+                resultBox.className = `prediction-card ${data.decision === 'Admitted' ? 'positive' : 'negative'}`;
+                resultBox.innerHTML = `
+                    <h3>${escapeHtml(data.decision)}</h3>
+                    <p><strong>Admission probability:</strong> ${escapeHtml(String(data.admission_probability))}%</p>
+                    <p><strong>Confidence:</strong> ${escapeHtml(String(data.confidence))}%</p>
+                    <p>${escapeHtml(data.summary)}</p>
+                `;
+            } catch (error) {
+                status.textContent = error.message;
+                status.className = 'status-line error';
+            }
+        }
+    </script>
+</body>
+</html>

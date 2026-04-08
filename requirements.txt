@@ -1,0 +1,7 @@
+flask
+google-generativeai
+joblib
+matplotlib
+pandas
+scikit-learn
+seaborn
