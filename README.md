@@ -6,7 +6,7 @@ Simple Flask app for admission counseling and prediction.
 
 ```powershell
 pip install -r requirements.txt
-$env:GEMINI_API_KEY="AIzaSyD_YEDLX81HX5VGWxD6uoGoU1HHkMMod-8"
+$env:GEMINI_API_KEY="YOUR_GEMINI_API_KEY"
 python app.py
 ```
 
