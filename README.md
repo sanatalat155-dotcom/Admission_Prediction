@@ -1,6 +1,7 @@
 # Unified Admission Platform
 
 ![CI](https://github.com/sanatalat155-dotcom/Admission_Prediction/actions/workflows/ci.yml/badge.svg)
+
 A Flask and scikit-learn web application for student admission prediction and AI-powered counseling.
 
 ## Features
