@@ -1,20 +1,17 @@
 # Unified Admission Platform
 
-Simple Flask app for admission counseling and prediction.
+![CI](https://github.com/sanatalat155-dotcom/Admission_Prediction/actions/workflows/ci.yml/badge.svg)
 
-## Run
+A Flask and scikit-learn web application for student admission prediction and AI-powered counseling.
 
-```powershell
-pip install -r requirements.txt
-$env:GEMINI_API_KEY="YOUR_GEMINI_API_KEY"
-python app.py
-```
+## Features
+- **Admission Prediction:** Predicts admission likelihood using a trained Logistic Regression model (`logistic_model.pkl`).
+- **AI Counseling:** Integrates with the Gemini API for interactive admission guidance.
+- **Automated CI:** Runs `ruff` linting and `pytest` checks on every push via GitHub Actions.
+- **Docker Ready:** Includes a `Dockerfile` for containerized deployment with Gunicorn.
 
-Open `http://127.0.0.1:5000`.
+## Run Locally
 
-## Optional model maintenance
-
-```powershell
-python generate_data.py
-python train_model.py
-```
+1. Install dependencies:
+   ```bash
+   pip install -r requirements.txt
